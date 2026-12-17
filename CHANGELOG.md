@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `image_search` tool, finds products with an image URL or a local file
+- `find_similar_products` tool, finds the same or similar products in other stores
+- `price_history_with_history_id` tool is available again
+- Price changes of the last 180 days in the price history results
+- Ads, unavailable products and cashback are marked in the search results
+
+### Changed
+- Price history requires `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`
+- Install from GitHub instead of PyPI
+
+### Removed
+- Specification search and the `BIGGO_MCP_SERVER_ES_*` settings, the BigGo API is no longer available
+- `IN` region, BigGo closed the site. The server doesn't start when it is set
+
+### Fixed
+- Price history returned made-up products and prices, because the old BigGo API does
+- Price history with URL didn't work after a BigGo API change
+- Fallback between the two Shopee stores
+- Search queries with special characters
+- Server didn't start with `mcp` 2.x
+
 ## [0.1.8] - 2025-02-21
 
 ### Fixed

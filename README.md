@@ -34,7 +34,11 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
   "mcpServers": {
     "biggo-mcp-server": {
       "command": "uvx",
-      "args": [ "BigGo-MCP-Server@latest"],
+      "args": [
+        "--from",
+        "git+https://github.com/parkghost/BigGo-MCP-Server",
+        "BigGo-MCP-Server"
+      ],
       "env": {
         "BIGGO_MCP_SERVER_CLIENT_ID": "CLIENT_ID",
         "BIGGO_MCP_SERVER_CLIENT_SECRET": "CLIENT_SECRET",
@@ -44,7 +48,13 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
   }
 }
 ```
-> For specific version use `BigGo-MCP-Server@VERSION`, ex: `BigGo-MCP-Server@0.1.1`
+> `uvx` downloads and installs the server from GitHub, `git` is required.
+
+> To stay on a specific version, add a commit to the URL: `git+https://github.com/parkghost/BigGo-MCP-Server@COMMIT`
+
+> To update to the latest version, run `uv cache clean biggo-mcp-server` and restart the MCP client.
+
+> The credentials are only needed for price history, leave them out if you don't use it.
 
 ## Environment Variables
 | Variable                         | Description               | Default | Choices                                    |
@@ -66,7 +76,7 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 
 Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`, and include every price change of the last 180 days, and a price chart when one is available.
 
-`product_search` marks ads (`is_ad`) and products that can no longer be bought (`is_offline`, `is_notfound`, `is_expired`).
+`product_search` marks ads (`is_ad`) and products that can no longer be bought (`is_offline`, `is_notfound`, `is_expired`). Stores with cashback have `is_cashback`, and `rate_desc` with a rough range of the rate.
 
 > `image_search` uploads the image to BigGo, don't use it with images that contain personal information. Local files are only supported with `stdio`.
 

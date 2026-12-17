@@ -27,7 +27,7 @@ Tests that need credentials are skipped when they are not set.
 ### Use the Alive tool
 Sends a request to check if the SSE server is alive
 ```bash
-uvx --from BigGo-MCP-Server BigGo-MCP-Server-Alive-Checker
+uvx --from git+https://github.com/parkghost/BigGo-MCP-Server BigGo-MCP-Server-Alive-Checker
 ```
 
 ## Install From Local Project
