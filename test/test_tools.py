@@ -7,11 +7,11 @@ from unittest.mock import MagicMock
 import pytest
 
 from biggo_mcp_server.tools.price_history import (
-    price_history_graph,
     price_history_with_history_id,
     price_history_with_url,
 )
 from biggo_mcp_server.tools.product_search import product_search
+from biggo_mcp_server.tools.similar_products import find_similar_products
 from biggo_mcp_server.types.setting import BigGoMCPSetting
 
 from .helper import *
@@ -45,10 +45,10 @@ async def test_get_history_with_url(setting: BigGoMCPSetting):
 
 
 @pytest.mark.asyncio
-async def test_product_search(setting: BigGoMCPSetting):
+async def test_product_search():
     ctx = MagicMock()
     ctx.fastmcp = MagicMock()
-    ctx.fastmcp.biggo_setting = setting
+    ctx.fastmcp.biggo_setting = BigGoMCPSetting()
 
     search = await product_search(
         ctx=ctx,
@@ -69,14 +69,13 @@ async def test_unknown_product_has_no_history(setting: BigGoMCPSetting):
     assert history == "No price history found"
 
 
-def test_price_history_graph(setting: BigGoMCPSetting):
+@pytest.mark.asyncio
+async def test_find_similar_products():
     ctx = MagicMock()
-    ctx.fastmcp = MagicMock()
-    ctx.fastmcp.biggo_setting = setting
+    ctx.fastmcp.biggo_setting = BigGoMCPSetting()
 
-    search = price_history_graph(
-        ctx=ctx,
-        history_id="tw_pmall_rakuten-nwdsl_6MONJRBOO",
+    similar = await find_similar_products(
+        ctx=ctx, history_id="tw_pec_momoshop-10704944"
     )
 
-    assert isinstance(search, str)
+    assert '"current_product"' in similar

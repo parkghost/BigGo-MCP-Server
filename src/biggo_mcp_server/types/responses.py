@@ -1,11 +1,10 @@
 from logging import getLogger
-from typing import Any
-
 from pydantic import BaseModel, model_validator
 from typing_extensions import Self
 
 from .api_ret.price_history import PriceHistoryAPIRet
 from .api_ret.product_search import ProductSearchAPIRet
+from .api_ret.similar_products import CurrentProduct, SimilarProduct
 
 logger = getLogger(__name__)
 
@@ -38,83 +37,75 @@ Without following the rules listed bellow, the output will become useless, you m
 All rules must be followed strictly.
 
 Here are a list of rules you must follow:
-Rule 1: Product image must be included when available, url is located in each object inside 'specs.images' field.
+Rule 1: Product image must be included when available, url is located in the 'image' field of each object.
 Rule 2: If no avaliable image exist, ignore the image field completely, don't even write anything image related for that single product.
 Rule 3: Product urls must be included so that the user can by the product with a simple click if possible.
 Rule 4: Display more then one relavent product if possible, having multiple choices is a good thing.
+Rule 5: Products with 'is_ad' are advertisements, they must be labeled as such.
+Rule 6: Products with 'is_offline', 'is_notfound' or 'is_expired' can no longer be bought. Label them as unavailable, and never present them as the lowest price or recommend them.
+Rule 7: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
             """
 
         return self
 
 
-class PriceHisotryGraphToolResponse(BaseToolResponse):
-    price_history_graph: str
-    display_rules: str = """
-This is a markdown image link, it must be included in the final output. 
-    """
+class ImageSearchToolResponse(ProductSearchToolResponse):
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def add_note(self) -> Self:
+        if len(self.product_search_result.list) == 0:
+            self.reason = "No products that look like the image were found."
+        else:
+            self.note = """
+Results are matched by look only, and sorted by how similar they look. Size, capacity and generation are often wrong.
+Check the title and model number before treating products as the same.
+        """
+        return self
 
 
-class PriceHistoryToolResponse(BaseToolResponse):
-    price_history_description: PriceHistoryAPIRet
-    price_history_graph: str | None = None
-    display_rules: str = """
-Field explanation:
-'price_history_description': includes detailed price history info.
-'price_history_graph': includes a markdown image link used for visualizing price history.
-
-Here are a list of rules you must follow:
-Rule 1: Both 'price_history_description' and the link provided at 'price_history_graph' field must be included in the output.
-Rule 2: Product url must be included, it can be found in 'price_history_description'
-    """
-
-
-class SpecIndexesToolResponse(BaseToolResponse):
-    indexes: list[str]
-
-
-class SpecMappingToolResponse(BaseToolResponse):
-    mappings: dict[str, dict[str, Any]]
-    example_document: dict[str, dict[str, Any]]
-    note: str = """
-Specifications are under the 'specs' field
-Example fields paths:
-- specs.physical_specs.weight
-- specs.technical_specs.water_resistance.depth
-- specs.sensors.gyroscope
-"""
-
-
-class SpecSearchToolResponse(BaseToolResponse):
-    hits: list[dict[str, Any]]
+class SimilarProductsToolResponse(BaseToolResponse):
+    current_product: CurrentProduct | None = None
+    products: list[SimilarProduct]
     reason: str | None = None
     display_rules: str | None = None
 
     @model_validator(mode="after")
     def post_init(self) -> Self:
-        # remove documents with status == deleted
-        cleaned_hits: list[dict[str, Any]] = []
-        for hit in self.hits:
-            if hit["_source"].get("status", None) == "deleted":
-                continue
-            else:
-                cleaned_hits.append(hit)
-
-        logger.debug(
-            "original hits: %s, cleaned_hits: %s", len(self.hits), len(cleaned_hits)
-        )
-
-        self.hits = cleaned_hits
-
-        if len(self.hits) == 0:
+        if len(self.products) == 0:
             self.reason = """
-No results found. Try:
-1. For complex product searches → Use 'spec_search' tool
-2. For specification-related queries → Use 'spec_search' tool
+No similar products found. This doesn't mean that other stores don't sell it,
+use 'product_search' with the product name or model number.
             """
-
         else:
             self.display_rules = """
-Display product images (from 'specs.images.url' field) when available; omit image mentions if unavailable
-            """
+'current_product' is the product being compared. 'match' of the other products is either 'same' or 'similar'.
 
+Here are a list of rules you must follow:
+Rule 1: 'same' can be wrong. Compare brand, model number, size and capacity in the titles before treating products as the same.
+Rule 2: No 'same' products doesn't mean that other stores don't sell it. Use 'product_search' with the model number to make sure.
+Rule 3: Product urls must be included.
+Rule 4: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
+            """
+        return self
+
+
+class PriceHistoryToolResponse(BaseToolResponse):
+    price_history_description: PriceHistoryAPIRet
+    price_history_graph: str | None = None
+    display_rules: str | None = None
+
+    @model_validator(mode="after")
+    def post_init(self) -> Self:
+        # Set here and not as a default value, slim_dump drops default values
+        self.display_rules = """
+Field explanation:
+'price_history_description': includes detailed price history info.
+'price_history' inside it: every price change in the queried period from old to new, 'time' is in UTC. The first entry is the price at the start of the records.
+'price_history_graph': includes a markdown image link used for visualizing price history, not always available.
+
+Here are a list of rules you must follow:
+Rule 1: 'price_history_description' must be included in the output, and so must the link in 'price_history_graph' when available.
+Rule 2: Product url must be included when available, it can be found in 'price_history_description'
+        """
         return self

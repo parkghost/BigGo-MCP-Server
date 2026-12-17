@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
-from pydantic import BaseModel, RootModel
+from pydantic import BaseModel, Field, RootModel, field_validator
 
 
 class Days(BaseModel):
@@ -24,6 +25,11 @@ class Statistics(BaseModel):
     days7: Days | None = None
 
 
+class PriceChange(BaseModel):
+    time: str
+    price: float
+
+
 class PriceHistoryAttributes(BaseModel):
     symbol: str
     currency: str
@@ -31,7 +37,7 @@ class PriceHistoryAttributes(BaseModel):
     oid: str
     current_price: float
     # datetime_format: str
-    # price_history: List[PriceHistoryItem]
+    price_history: list[PriceChange] = Field(default_factory=list)
     # purl: str | None = None
     url: str | None = None
     title: str = ""
@@ -39,6 +45,23 @@ class PriceHistoryAttributes(BaseModel):
     # icon: str
     statistics: Statistics
     state: str | None = None
+
+    @field_validator("price_history", mode="before")
+    @classmethod
+    def _parse_price_history(cls, value: Any) -> Any:
+        """Convert chart points {"x": <epoch ms>, "y": <price>} to price changes
+
+        The API also has points where the price stayed the same, these are dropped.
+        """
+        changes: list[dict[str, Any]] = []
+        for point in sorted(value, key=lambda p: p["x"]):
+            if changes and changes[-1]["price"] == point["y"]:
+                continue
+            time = datetime.fromtimestamp(point["x"] / 1000, tz=timezone.utc)
+            changes.append(
+                {"time": time.strftime("%Y-%m-%dT%H:%MZ"), "price": point["y"]}
+            )
+        return changes
 
 
 class PriceHistoryAPIRet(RootModel[dict[str, PriceHistoryAttributes]]):

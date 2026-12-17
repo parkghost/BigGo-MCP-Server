@@ -40,9 +40,8 @@ def setting():
     client_secret = environ.get("BIGGO_MCP_SERVER_CLIENT_SECRET")
 
     if not client_id or not client_secret:
-        raise ValueError(
-            "Environment variables BIGGO_MCP_SERVER_CLIENT_ID and BIGGO_MCP_SERVER_CLIENT_SECRET must be set. "
-            "Please check if .env.test exists and contains the correct values."
+        pytest.skip(
+            "BIGGO_MCP_SERVER_CLIENT_ID and BIGGO_MCP_SERVER_CLIENT_SECRET are not set"
         )
 
     setting = BigGoMCPSetting(

@@ -85,3 +85,20 @@ async def test_shopee_falls_back_to_the_other_store(
     assert item.url == url
     # no broken image when the chart does not exist
     assert ret.graph_link is None
+
+
+def test_price_changes_are_readable_and_skip_unchanged_prices():
+    points = [
+        {"x": 1767225600000, "y": 100},  # 2026-01-01
+        {"x": 1767312000000, "y": 100},
+        {"x": 1767398400000, "y": 80},  # 2026-01-03
+        {"x": 1767484800000, "y": 100},  # 2026-01-04, back to an earlier price
+    ]
+    ret = PriceHistoryAPIRet.from_response({"tw_a-1": _item("tw_a", "1", points)})
+
+    assert ret is not None
+    assert [(c.time, c.price) for c in ret.root["tw_a-1"].price_history] == [
+        ("2026-01-01T00:00Z", 100),
+        ("2026-01-03T00:00Z", 80),
+        ("2026-01-04T00:00Z", 100),
+    ]

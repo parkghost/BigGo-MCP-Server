@@ -20,8 +20,8 @@ class Store(BaseModel):
     # link: str
     name: str = ""
     discount_info: str = ""
-    # rate_desc: str | None = None
-    # is_cashback: bool
+    rate_desc: str | None = ""
+    is_cashback: bool = False
 
 
 class Shop(BaseModel):
@@ -38,11 +38,11 @@ class ListItem(BaseModel):
     # subscribe_id: Any
     history_id: str = ""
     item_id: str = ""
-    # is_ad: bool
+    is_ad: bool = False
     # is_group: bool
-    # is_offline: bool
-    # is_notfound: bool
-    # is_expired: bool
+    is_offline: bool = False
+    is_notfound: bool = False
+    is_expired: bool = False
     # is_adult: bool
     # is_multiple_product: bool
     # is_subscribe: bool

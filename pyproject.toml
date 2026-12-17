@@ -1,7 +1,7 @@
 [project]
 name = "BigGo-MCP-Server"
 dynamic = ["version"]
-description = "A Model Context Protocol (MCP) server that provides product search, price history tracking, and specification search capabilities."
+description = "A Model Context Protocol (MCP) server that provides product search and price history tracking capabilities."
 readme = "README.md"
 authors = [
     { name = "alex", email = "alex@funmula.com" }
@@ -12,7 +12,6 @@ dependencies = [
     "aiohttp>=3.11.11",
     "async-lru>=2.0.4",
     "async-timeout>=5.0.1",
-    "elasticsearch8[async]>=8.17.1",
     "mcp[cli]>=1.2.1,<2",
     "typing-extensions>=4.12.2",
 ]

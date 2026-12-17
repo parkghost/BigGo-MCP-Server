@@ -9,15 +9,16 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 > Supports `stdio` and `SSE` transports
 
 - **Product Discovery**: Search for products across multiple e-commerce platforms (Amazon, Aliexpress, Ebay, Taobao, Shopee ... etc.)
+- **Image Search**: Find products with a photo
+- **Price Comparison**: Find the same product in other stores
 - **Price History Tracking**: Track product price history by supplying product url or related terms.
-- **Spec Comparison [Disabled on versions >= v0.1.28]**: Compare and find products based on their specifications, from basic infos to more complex technical specs.
 
 
 ## Installation
 ### Prerequisites
 1. Python >= 3.10
 2. [uvx package manager ( Included with uv )](https://docs.astral.sh/uv/getting-started/installation/)
-3. BigGo Certification (`client_id` and `client_secret`) for price history and specification search.
+3. BigGo Certification (`client_id` and `client_secret`) for price history.
 
 #### How to obtain BigGo certification?
   - [Register](https://account.biggo.com/?url=https%3A%2F%2Fbiggo.com%2F&lang=en&source=web&type=biggo3&method=register) a BigGo account if you don't have one.
@@ -48,9 +49,9 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 ## Environment Variables
 | Variable                         | Description               | Default | Choices                                    |
 | -------------------------------- | ------------------------- | ------- | ------------------------------------------ |
-| `BIGGO_MCP_SERVER_CLIENT_ID`     | Client ID                 | None    | Required for price history and spec search |
-| `BIGGO_MCP_SERVER_CLIENT_SECRET` | Client Secret             | None    | Required for price history and spec search |
-| `BIGGO_MCP_SERVER_REGION`        | Region for product search | TW      | US, TW, JP, HK, SG, MY, IN, PH, TH, VN, ID |
+| `BIGGO_MCP_SERVER_CLIENT_ID`     | Client ID                 | None    | Required for price history                 |
+| `BIGGO_MCP_SERVER_CLIENT_SECRET` | Client Secret             | None    | Required for price history                 |
+| `BIGGO_MCP_SERVER_REGION`        | Region for product search | TW      | US, TW, JP, HK, SG, MY, PH, TH, VN, ID     |
 | `BIGGO_MCP_SERVER_SSE_PORT`      | Port for SSE server       | 9876    | Any available port number                  |
 | `BIGGO_MCP_SERVER_SERVER_TYPE`   | Server transport type     | stdio   | stdio, sse                                 |
 
@@ -58,21 +59,29 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 
 ## Available Tools
 - `product_search`: Search products across stores in the configured region
+- `image_search`: Find products that look like the one in an image (URL or local file). Only covers stores in Taiwan
+- `find_similar_products`: Find the same or similar products in other stores, using a `history_id`
 - `price_history_with_history_id`: Price history of a product, using the `history_id` from `product_search` results
 - `price_history_with_url`: Price history of a product, using its URL. Not every store URL can be recognized, use `price_history_with_history_id` in that case
 
-Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`, and include a price chart when one is available.
+Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`, and include every price change of the last 180 days, and a price chart when one is available.
 
-### Disabled tools
-These are in the source code but not exposed by the server:
-- `price_history_graph`: The chart is already included in the price history tools
-- `spec_indexes`, `spec_mapping`, `spec_search`: Specification search
+`product_search` marks ads (`is_ad`) and products that can no longer be bought (`is_offline`, `is_notfound`, `is_expired`).
+
+> `image_search` uploads the image to BigGo, don't use it with images that contain personal information. Local files are only supported with `stdio`.
 
 ## FAQ
 ### How to trigger tool usage?
 For **Product Discovery** related:
 ```
 Look for Nike running shoes
+```
+```
+Find this product: /path/to/photo.jpg
+```
+For **Price Comparison** related:
+```
+Where can I buy this cheaper? https://some-product-url
 ```
 For **Price History Tracking** related:
 ```

@@ -23,7 +23,6 @@ class Regions(str, Enum):
     TH = "TH"
     PH = "PH"
     MY = "MY"
-    IN = "IN"
     US = "US"
     TW = "TW"
     HK = "HK"
@@ -37,7 +36,6 @@ class Domains(str, Enum):
     TH = "biggo.co.th"
     PH = "ph.biggo.com"
     MY = "my.biggo.com"
-    IN = "biggo.co.in"
     US = "biggo.com"
     TW = "biggo.com.tw"
     HK = "biggo.hk"
@@ -51,7 +49,6 @@ REGION_DOMAIN_MAP: dict[Regions, Domains] = {
     Regions.TH: Domains.TH,
     Regions.PH: Domains.PH,
     Regions.MY: Domains.MY,
-    Regions.IN: Domains.IN,
     Regions.US: Domains.US,
     Regions.TW: Domains.TW,
     Regions.HK: Domains.HK,
@@ -73,9 +70,6 @@ class BigGoMCPSetting(BaseSettings):
     client_secret: str | None = None
 
     log_level: LogLevel = LogLevel.INFO
-
-    es_proxy_url: str = "https://api.biggo.com/api/v1/mcp-es-proxy/"
-    es_verify_certs: bool = True
 
     auth_token_url: str = "https://api.biggo.com/auth/v1/token"
     auth_verify_certs: bool = True
