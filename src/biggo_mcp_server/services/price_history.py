@@ -6,12 +6,11 @@ from aiohttp import ClientSession
 
 from ..lib.access_token import get_access_token_from_setting
 from ..lib.utils import (
-    expand_url,
+    SHOPEE_COUNTERPART,
     generate_short_url,
-    get_nindex_from_url,
     get_nindex_oid,
-    get_pid_from_url,
     is_url_available,
+    resolve_product_url,
 )
 from ..types.api_ret.price_history import PriceHistoryAPIRet
 from ..types.setting import BigGoMCPSetting
@@ -19,11 +18,6 @@ from ..types.setting import BigGoMCPSetting
 logger = getLogger(__name__)
 
 DAYS = Literal["90", "180", "365", "730"] | Any
-
-SHOPEE_COUNTERPART = {
-    "tw_bid_shopee": "tw_mall_shopeemall",
-    "tw_mall_shopeemall": "tw_bid_shopee",
-}
 
 
 @dataclass(slots=True)
@@ -97,36 +91,17 @@ class PriceHistoryService:
 
         return await self._build_ret(history_id, description)
 
-    async def _resolve_url(self, url: str) -> tuple[str, str] | None:
-        """Get nindex and product id from url"""
-        if (nindex := await get_nindex_from_url(url)) is None:
-            logger.warning("nindex not found, url: %s", url)
-            return None
-
-        if (pid := await get_pid_from_url(nindex=nindex, url=url)) is None:
-            logger.warning("product id not found, nindex: %s, url: %s", nindex, url)
-            return None
-
-        return nindex, pid
-
     async def history_with_url(self, url: str, days: DAYS) -> PriceHistoryRet | None:
-        # Only follow redirects when needed, stores may redirect bots somewhere else
-        if (resolved := await self._resolve_url(url)) is None:
-            real_url = await expand_url(url)
-            if real_url == url:
-                return None
-            if (resolved := await self._resolve_url(real_url)) is None:
-                return None
-            url = real_url
+        product = await resolve_product_url(url, public_only=self._setting.is_remote)
+        if product is None:
+            return None
 
-        nindex, pid = resolved
-        history_id = self._get_history_id(nindex=nindex, pid=pid)
+        history_id = self._get_history_id(nindex=product.nindex, pid=product.oid)
         resp = await self._get_price_history(history_id=history_id, days=int(days))
 
-        # Both shopee stores share the same url format
-        if resp is None and nindex in SHOPEE_COUNTERPART:
+        if resp is None and product.nindex in SHOPEE_COUNTERPART:
             history_id = self._get_history_id(
-                nindex=SHOPEE_COUNTERPART[nindex], pid=pid
+                nindex=SHOPEE_COUNTERPART[product.nindex], pid=product.oid
             )
             resp = await self._get_price_history(history_id=history_id, days=int(days))
 
@@ -135,6 +110,6 @@ class PriceHistoryService:
 
         for item in resp.root.values():
             if item.url is None:
-                item.url = url
+                item.url = product.url
 
         return await self._build_ret(history_id, resp)

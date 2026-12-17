@@ -70,7 +70,7 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 ## Available Tools
 - `product_search`: Search products across stores in the configured region
 - `image_search`: Find products that look like the one in an image (URL or local file). Only covers stores in Taiwan
-- `find_similar_products`: Find the same or similar products in other stores, using a `history_id`
+- `find_similar_products`: Find the same or similar products in other stores, using its URL or `history_id`. Only covers stores in Taiwan, with prices in TWD
 - `price_history_with_history_id`: Price history of a product, using the `history_id` from `product_search` results
 - `price_history_with_url`: Price history of a product, using its URL. Not every store URL can be recognized, use `price_history_with_history_id` in that case
 
@@ -78,7 +78,7 @@ Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SER
 
 `product_search` marks ads (`is_ad`) and products that can no longer be bought (`is_offline`, `is_notfound`, `is_expired`). Stores with cashback have `is_cashback`, and `rate_desc` with a rough range of the rate.
 
-> `image_search` uploads the image to BigGo, don't use it with images that contain personal information. Local files are only supported with `stdio`.
+> `image_search` uploads the image to BigGo. Metadata like the GPS location is removed first, but don't use it with images that show personal information. Local files are only supported with `stdio`.
 
 ## FAQ
 ### How to trigger tool usage?

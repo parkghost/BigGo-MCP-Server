@@ -31,7 +31,12 @@ def test_output_has_history_id_for_price_history_tools():
 
 
 @pytest.mark.asyncio
-async def test_variant_falls_back_to_its_product(monkeypatch: pytest.MonkeyPatch):
+@pytest.mark.parametrize(
+    "history_id", ["tw_a-123", "tw_a-123-45", "tw_a-123-123-45", "tw_a-123-FJ6151-006"]
+)
+async def test_variant_falls_back_to_its_product(
+    monkeypatch: pytest.MonkeyPatch, history_id: str
+):
     service = SimilarProductsService(BigGoMCPSetting())
 
     async def get_similar(nindex: str, oid: str):
@@ -42,4 +47,4 @@ async def test_variant_falls_back_to_its_product(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(service, "_get_similar", get_similar)
 
-    assert (await service.find("tw_a-123-45")).found
+    assert (await service.find(history_id)).found

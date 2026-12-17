@@ -7,6 +7,7 @@ from urllib.parse import quote_plus, urlparse, parse_qs
 from httpx import URL
 from mcp.server.fastmcp import Context
 
+from ..lib.http import open_url
 from ..lib.server import BigGoMCPServer
 from ..types.setting import BigGoMCPSetting
 from ..types.api_ret.ec_list import EcListAPIData, EcListAPIRet, EcListPattern
@@ -15,6 +16,12 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from ..types.api_ret.short_link import ShortLinkRet
 
 logger = getLogger(__name__)
+
+# Both Shopee stores share the same url format
+SHOPEE_COUNTERPART = {
+    "tw_bid_shopee": "tw_mall_shopeemall",
+    "tw_mall_shopeemall": "tw_bid_shopee",
+}
 
 
 def get_setting(ctx: Context) -> BigGoMCPSetting:
@@ -194,15 +201,43 @@ async def get_pid_from_url(nindex: str, url: str) -> str | None:
     return None
 
 
-async def expand_url(url: str) -> str:
+async def expand_url(url: str, public_only: bool) -> str:
     """Follow redirects, returns the original url if it can't be reached"""
     try:
-        async with ClientSession(timeout=ClientTimeout(total=15)) as session:
-            async with session.get(url, allow_redirects=True) as resp:
-                return str(resp.url)
-    except (ClientError, asyncio.TimeoutError) as e:
+        async with open_url(url, public_only=public_only, timeout=15) as resp:
+            return str(resp.url)
+    except (ClientError, asyncio.TimeoutError, ValueError) as e:
         logger.warning("expand url failed: %s, error: %r", url, e)
         return url
+
+
+@dataclass(slots=True)
+class ProductUrl:
+    nindex: str
+    oid: str
+    url: str
+
+
+async def _lookup_product_url(url: str) -> ProductUrl | None:
+    if (nindex := await get_nindex_from_url(url)) is None:
+        logger.warning("nindex not found, url: %s", url)
+        return None
+
+    if (oid := await get_pid_from_url(nindex=nindex, url=url)) is None:
+        logger.warning("product id not found, nindex: %s, url: %s", nindex, url)
+        return None
+
+    return ProductUrl(nindex=nindex, oid=oid, url=url)
+
+
+async def resolve_product_url(url: str, public_only: bool) -> ProductUrl | None:
+    """Get the store and the product id from a product url"""
+    if (product := await _lookup_product_url(url)) is not None:
+        return product
+
+    # Only follow redirects when needed, stores may redirect bots somewhere else
+    real_url = await expand_url(url, public_only=public_only)
+    return None if real_url == url else await _lookup_product_url(real_url)
 
 
 async def is_url_available(url: str) -> bool:

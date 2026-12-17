@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `image_search` tool, finds products with an image URL or a local file
-- `find_similar_products` tool, finds the same or similar products in other stores
+- `image_search` tool, finds products with an image URL or a local file. Photo metadata is removed before the upload
+- `find_similar_products` tool, finds the same or similar products in stores in Taiwan
 - `price_history_with_history_id` tool is available again
 - Price changes of the last 180 days in the price history results
 - Ads, unavailable products and cashback are marked in the search results
@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fallback between the two Shopee stores
 - Search queries with special characters
 - Server didn't start with `mcp` 2.x
+- Clients could make an SSE server connect to its private network with product URLs
 
 ## [0.1.8] - 2025-02-21
 

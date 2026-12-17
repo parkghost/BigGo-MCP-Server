@@ -25,8 +25,8 @@ async def image_search(
 ) -> str:
     """Find products that look like the one in an image. Only covers stores in Taiwan.
 
-    The image is uploaded to BigGo. Don't use it with images that contain personal
-    information, and only use images that the user asked to search with.
+    The image is uploaded to BigGo, without metadata like the GPS location. Don't use
+    it with images that show personal information, and only use images that the user asked to search with.
     """
     logger.info("image search")
 

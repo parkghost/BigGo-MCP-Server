@@ -13,26 +13,31 @@ logger = getLogger(__name__)
 
 async def find_similar_products(
     ctx: Context,
-    history_id: Annotated[
+    product: Annotated[
         str,
         Field(
             description="""
-              Product History ID - Get from 'history_id' field in the results of other tools.
-              For a product url, use 'price_history_with_url' first, the keys in 'price_history_description' are history IDs.
+              Product URL, or Product History ID from 'history_id' field in the results of other tools
               """,
-            examples=["tw_pmall_rakuten-nwdsl_6MONJRBOO", "tw_pec_senao-1363332"],
+            examples=[
+                "https://www.momoshop.com.tw/product/10704944",
+                "tw_pec_momoshop-10704944",
+            ],
         ),
     ],
 ) -> str:
     """Find the same or similar products in other stores, for comparing prices.
 
+    Only covers stores in Taiwan, and all prices are in TWD, also when the product
+    is from another region.
+
     It can miss stores and can match wrong products. Also use 'product_search'
     with the model number when looking for the lowest price.
     """
-    logger.info("find similar products, history_id: %s", history_id)
+    logger.info("find similar products, product: %s", product)
 
     service = SimilarProductsService(get_setting(ctx))
-    ret = await service.find(history_id)
+    ret = await service.find(product)
 
     return SimilarProductsToolResponse(
         current_product=ret.current, products=ret.more

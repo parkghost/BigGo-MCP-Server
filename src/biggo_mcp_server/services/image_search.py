@@ -1,9 +1,12 @@
 import asyncio
+from io import BytesIO
 from logging import getLogger
 from pathlib import Path
 
-from aiohttp import ClientError, ClientSession, ClientTimeout, FormData
+from aiohttp import ClientError, ClientSession, FormData
+from PIL import Image, ImageOps
 
+from ..lib.http import open_url
 from ..lib.utils import generate_short_url
 from ..types.api_ret.image_search import ImageUploadRet
 from ..types.api_ret.product_search import ProductSearchAPIRet
@@ -12,16 +15,31 @@ from ..types.setting import BigGoMCPSetting, Domains
 logger = getLogger(__name__)
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
+MAX_IMAGE_SIDE = 2000
 MAX_PRODUCTS = 30
 
 
-def is_supported_image(data: bytes) -> bool:
-    """PNG, JPEG or WebP, judged by content and not by file name"""
-    return (
-        data.startswith(b"\x89PNG\r\n\x1a\n")
-        or data.startswith(b"\xff\xd8\xff")
-        or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
-    )
+def prepare_image(data: bytes) -> bytes:
+    """Convert to a JPEG that only has the picture
+
+    Photos contain metadata like the GPS location, it must not be uploaded.
+    """
+    try:
+        with Image.open(BytesIO(data), formats=("PNG", "JPEG", "WEBP")) as source:
+            # The orientation is metadata too, apply it before it's gone
+            image = ImageOps.exif_transpose(source).convert("RGBA")
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        raise ValueError("The image must be a valid PNG, JPEG or WebP") from e
+
+    image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
+
+    # Paste in a new image, so nothing is carried over from the source
+    clean = Image.new("RGB", image.size, "white")
+    clean.paste(image, mask=image.getchannel("A"))
+
+    output = BytesIO()
+    clean.save(output, "JPEG", quality=90)
+    return output.getvalue()
 
 
 class ImageSearchService:
@@ -30,23 +48,24 @@ class ImageSearchService:
 
     async def _download(self, url: str) -> bytes:
         try:
-            async with ClientSession(timeout=ClientTimeout(total=30)) as session:
-                async with session.get(url) as resp:
-                    if resp.status >= 400:
-                        raise ValueError(f"Can't download the image: {resp.status}")
+            async with open_url(
+                url, public_only=self._setting.is_remote, timeout=30
+            ) as resp:
+                if resp.status >= 400:
+                    raise ValueError(f"Can't download the image: {resp.status}")
 
-                    data = bytearray()
-                    async for chunk in resp.content.iter_chunked(64 * 1024):
-                        data += chunk
-                        if len(data) > MAX_IMAGE_BYTES:
-                            break
-                    return bytes(data)
+                data = bytearray()
+                async for chunk in resp.content.iter_chunked(64 * 1024):
+                    data += chunk
+                    if len(data) > MAX_IMAGE_BYTES:
+                        break
+                return bytes(data)
         except (ClientError, asyncio.TimeoutError) as e:
             raise ValueError(f"Can't download the image: {e!r}") from e
 
     def _read_file(self, path: str) -> bytes:
         # With SSE the client may be on another machine, don't let it read our files
-        if self._setting.server_type != "stdio":
+        if self._setting.is_remote:
             raise ValueError("Only image URLs are supported when using SSE")
 
         file = Path(path).expanduser()
@@ -62,11 +81,9 @@ class ImageSearchService:
         else:
             data = self._read_file(image)
 
-        if not is_supported_image(data):
-            raise ValueError("The image must be a PNG, JPEG or WebP")
         if len(data) > MAX_IMAGE_BYTES:
             raise ValueError("The image must not be larger than 20 MB")
-        return data
+        return await asyncio.to_thread(prepare_image, data)
 
     async def search(self, image: str) -> ProductSearchAPIRet:
         data = await self._load_image(image)

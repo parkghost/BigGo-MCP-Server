@@ -2,7 +2,12 @@ from logging import getLogger
 
 from aiohttp import ClientSession
 
-from ..lib.utils import generate_short_url, get_nindex_oid
+from ..lib.utils import (
+    SHOPEE_COUNTERPART,
+    generate_short_url,
+    get_nindex_oid,
+    resolve_product_url,
+)
 from ..types.api_ret.similar_products import SimilarProductsAPIRet
 from ..types.setting import BigGoMCPSetting
 
@@ -32,17 +37,46 @@ class SimilarProductsService:
 
                 return SimilarProductsAPIRet.model_validate(await resp.json())
 
-    async def find(self, history_id: str) -> SimilarProductsAPIRet:
+    async def _find_by_url(self, url: str) -> SimilarProductsAPIRet:
+        product = await resolve_product_url(url, public_only=self._setting.is_remote)
+        if product is None:
+            raise ValueError(
+                "Can't recognize this product URL, search the product name or "
+                "model number with 'product_search' instead"
+            )
+
+        data = await self._get_similar(product.nindex, product.oid)
+        if not data.found and product.nindex in SHOPEE_COUNTERPART:
+            data = await self._get_similar(
+                SHOPEE_COUNTERPART[product.nindex], product.oid
+            )
+        return data
+
+    async def _find_by_history_id(self, history_id: str) -> SimilarProductsAPIRet:
         if "-" not in history_id:
             raise ValueError(f"Invalid history_id: {history_id}")
 
         item = get_nindex_oid(history_id)
-        data = await self._get_similar(item.nindex, item.oid)
+        oid = item.oid
+        data = await self._get_similar(item.nindex, oid)
 
-        # The history id of a product variant is <nindex>-<oid>-<variant>,
-        # and this api only knows the product itself
-        if not data.found and "-" in item.oid:
-            data = await self._get_similar(item.nindex, item.oid.rsplit("-", 1)[0])
+        # The history id of a product variant is <nindex>-<oid>-<variant>, and this
+        # api only knows <oid>. Both can contain "-", so drop one part at a time.
+        while not data.found and "-" in oid:
+            oid = oid.rsplit("-", 1)[0]
+            data = await self._get_similar(item.nindex, oid)
+
+        return data
+
+    async def find(self, product: str) -> SimilarProductsAPIRet:
+        """
+        Arguments:
+        - product: product url or history id
+        """
+        if product.lower().startswith(("http://", "https://")):
+            data = await self._find_by_url(product)
+        else:
+            data = await self._find_by_history_id(product)
 
         data.keep_best(MAX_PRODUCTS)
 

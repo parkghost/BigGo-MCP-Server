@@ -90,6 +90,11 @@ class BigGoMCPSetting(BaseSettings):
             return value
 
     @property
+    def is_remote(self) -> bool:
+        """Whether clients may be on another machine"""
+        return self.server_type != "stdio"
+
+    @property
     def domain(self) -> Domains:
         return REGION_DOMAIN_MAP[self.region]
 

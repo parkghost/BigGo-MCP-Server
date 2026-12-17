@@ -2,6 +2,7 @@ from typing import Any
 
 import pytest
 
+from biggo_mcp_server.lib.utils import ProductUrl
 from biggo_mcp_server.services import price_history
 from biggo_mcp_server.services.price_history import PriceHistoryService
 from biggo_mcp_server.types.api_ret.price_history import PriceHistoryAPIRet
@@ -55,11 +56,10 @@ async def test_missing_credentials_error_names_the_settings():
 async def test_shopee_falls_back_to_the_other_store(
     monkeypatch: pytest.MonkeyPatch, looked_up: str, actual: str
 ):
-    async def nindex_from_url(url: str):
-        return looked_up
+    url = "https://shopee.tw/product/1/2"
 
-    async def pid_from_url(nindex: str, url: str):
-        return "1.2"
+    async def resolve(url: str, public_only: bool):
+        return ProductUrl(nindex=looked_up, oid="1.2", url=url)
 
     async def graph_unavailable(url: str):
         return False
@@ -71,13 +71,11 @@ async def test_shopee_falls_back_to_the_other_store(
             {history_id: _item(actual, "1.2", HISTORY)}
         )
 
-    monkeypatch.setattr(price_history, "get_nindex_from_url", nindex_from_url)
-    monkeypatch.setattr(price_history, "get_pid_from_url", pid_from_url)
+    monkeypatch.setattr(price_history, "resolve_product_url", resolve)
     monkeypatch.setattr(price_history, "is_url_available", graph_unavailable)
     service = PriceHistoryService(BigGoMCPSetting())
     monkeypatch.setattr(service, "_get_price_history", get_history)
 
-    url = "https://shopee.tw/product/1/2"
     ret = await service.history_with_url(url, "180")
 
     assert ret is not None

@@ -79,13 +79,15 @@ use 'product_search' with the product name or model number.
             """
         else:
             self.display_rules = """
+All stores are in Taiwan and all prices are in TWD, '$' means TWD. The price of 'current_product' is converted to TWD when it is from another region.
 'current_product' is the product being compared. 'match' of the other products is either 'same' or 'similar'.
 
 Here are a list of rules you must follow:
 Rule 1: 'same' can be wrong. Compare brand, model number, size and capacity in the titles before treating products as the same.
 Rule 2: No 'same' products doesn't mean that other stores don't sell it. Use 'product_search' with the model number to make sure.
 Rule 3: Product urls must be included.
-Rule 4: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
+Rule 4: Prices must be presented as TWD. If the user is not in Taiwan, tell them that these stores may not ship to them.
+Rule 5: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
             """
         return self
 
