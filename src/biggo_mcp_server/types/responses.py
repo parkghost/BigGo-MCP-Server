@@ -25,11 +25,8 @@ class ProductSearchToolResponse(BaseToolResponse):
         if len(self.product_search_result.list) == 0:
             self.reason = """
 No results found. Possible reasons:
-1. This search is much more complex than a simple product search.
-2. The user is asking things related to product specifications.
-
-If the problems might be related to the points listed above,
-please use the 'spec_search' tool and try again.
+1. The query is too specific, try again with fewer or more general keywords.
+2. The product is not sold in the current region.
             """
             return self
 
@@ -59,7 +56,7 @@ This is a markdown image link, it must be included in the final output.
 
 class PriceHistoryToolResponse(BaseToolResponse):
     price_history_description: PriceHistoryAPIRet
-    price_history_graph: str
+    price_history_graph: str | None = None
     display_rules: str = """
 Field explanation:
 'price_history_description': includes detailed price history info.

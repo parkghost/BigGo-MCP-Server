@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from logging import getLogger
 import re
@@ -10,7 +11,7 @@ from ..lib.server import BigGoMCPServer
 from ..types.setting import BigGoMCPSetting
 from ..types.api_ret.ec_list import EcListAPIData, EcListAPIRet, EcListPattern
 from ..types.api_ret.ninde_from_url import NindexFromUrlAPIRet
-from aiohttp import ClientSession
+from aiohttp import ClientError, ClientSession, ClientTimeout
 from ..types.api_ret.short_link import ShortLinkRet
 
 logger = getLogger(__name__)
@@ -46,7 +47,12 @@ def get_query_variable(url: str, field: str) -> str | None:
 
 
 def get_url_match(url: str, regex: str) -> re.Match[str] | None:
-    return re.search(regex, url)
+    try:
+        return re.search(regex, url)
+    except re.error as e:
+        # Patterns are written for JavaScript, some are not valid in Python
+        logger.warning("invalid ec list pattern: %s, error: %s", regex, e)
+        return None
 
 
 @dataclass(slots=True)
@@ -127,6 +133,10 @@ def parse_url(url: str, nindex: str, config: EcListPattern) -> str | None:
         if len(match) > 2 and match[1] and match[2]:
             return f"{match[1]}_{match[2].upper()}"
 
+    # old style momo url: /goods/GoodsDetail.jsp?i_code=<pid>
+    if nindex == "tw_pec_momoshop" and not pid:
+        pid = get_query_variable(url, "i_code")
+
     if config.uppercase and pid:
         pid = pid.upper()
 
@@ -175,18 +185,34 @@ async def get_pid_from_url(nindex: str, url: str) -> str | None:
         logger.warning("ec list is empty")
         return
 
-    region = nindex.split("_")[0]
-    if region not in ec_list:
-        logger.warning("region not in ec list. region: %s, nindex: %s", region, nindex)
-        return
+    # A store is not always listed under its own region
+    for stores in ec_list.values():
+        if nindex in stores:
+            return get_product_id(stores, nindex, url) or None
 
-    return get_product_id(ec_list[region], nindex, url)
+    logger.warning("nindex not in ec list: %s", nindex)
+    return None
 
 
 async def expand_url(url: str) -> str:
-    async with ClientSession() as session:
-        async with session.get(url, allow_redirects=True) as resp:
-            return str(resp.url)
+    """Follow redirects, returns the original url if it can't be reached"""
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=15)) as session:
+            async with session.get(url, allow_redirects=True) as resp:
+                return str(resp.url)
+    except (ClientError, asyncio.TimeoutError) as e:
+        logger.warning("expand url failed: %s, error: %r", url, e)
+        return url
+
+
+async def is_url_available(url: str) -> bool:
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=10)) as session:
+            async with session.get(url) as resp:
+                return resp.status < 400
+    except (ClientError, asyncio.TimeoutError) as e:
+        logger.warning("url not available: %s, error: %r", url, e)
+        return False
 
 
 async def generate_short_url(urls: list[str], endpoint: str) -> dict[str, str]:

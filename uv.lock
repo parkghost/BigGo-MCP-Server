@@ -179,7 +179,7 @@ requires-dist = [
     { name = "async-lru", specifier = ">=2.0.4" },
     { name = "async-timeout", specifier = ">=5.0.1" },
     { name = "elasticsearch8", extras = ["async"], specifier = ">=8.17.1" },
-    { name = "mcp", extras = ["cli"], specifier = ">=1.2.1" },
+    { name = "mcp", extras = ["cli"], specifier = ">=1.2.1,<2" },
     { name = "typing-extensions", specifier = ">=4.12.2" },
 ]
 

@@ -109,13 +109,14 @@ class ProductSearchAPIRet(BaseModel):
 
     def generate_r_link(self, domain: Domains):
         for product in self.list:
-            product.url = f"https://{domain.value}{product.affurl}"
+            if product.affurl:
+                product.url = f"https://{domain.value}{product.affurl}"
             product.affurl = None
 
     def get_all_urls(self) -> set[str]:
         product_urls = {product.url for product in self.list}
         image_urls = {product.image for product in self.list}
-        return product_urls | image_urls
+        return (product_urls | image_urls) - {""}
 
     def replace_urls(self, url_map: dict[str, str]):
         """Replace urls in the list with the new urls

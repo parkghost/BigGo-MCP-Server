@@ -1,4 +1,7 @@
+from urllib.parse import quote
+
 from aiohttp import ClientSession
+from yarl import URL
 
 from biggo_mcp_server.lib.utils import generate_short_url
 from ..types.api_ret.product_search import ProductSearchAPIRet
@@ -13,7 +16,11 @@ class ProductSearchService:
         self._setting = setting
 
     async def search(self, query: str) -> ProductSearchAPIRet:
-        url = f"https://api.biggo.com/api/v1/spa/search/{query}/product"
+        # The query is a single path segment, so "/", "?", "#" and "%" must be escaped
+        url = URL(
+            f"https://api.biggo.com/api/v1/spa/search/{quote(query, safe='')}/product",
+            encoded=True,
+        )
 
         headers = {
             "Content-Type": "application/json",

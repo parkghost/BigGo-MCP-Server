@@ -60,7 +60,9 @@ async def price_history_with_history_id(
 
     return PriceHistoryToolResponse(
         price_history_description=ret.description,
-        price_history_graph=f"![Price History Graph]({ret.graph_link})",
+        price_history_graph=f"![Price History Graph]({ret.graph_link})"
+        if ret.graph_link
+        else None,
     ).slim_dump()
 
 
@@ -80,5 +82,7 @@ async def price_history_with_url(
 
     return PriceHistoryToolResponse(
         price_history_description=ret.description,
-        price_history_graph=f"![Price History Graph]({ret.graph_link})",
+        price_history_graph=f"![Price History Graph]({ret.graph_link})"
+        if ret.graph_link
+        else None,
     ).slim_dump()

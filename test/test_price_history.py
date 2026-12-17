@@ -1,0 +1,87 @@
+from typing import Any
+
+import pytest
+
+from biggo_mcp_server.services import price_history
+from biggo_mcp_server.services.price_history import PriceHistoryService
+from biggo_mcp_server.types.api_ret.price_history import PriceHistoryAPIRet
+from biggo_mcp_server.types.setting import BigGoMCPSetting
+
+
+def _item(nindex: str, oid: str, history: list[dict[str, int]]) -> dict[str, Any]:
+    return {
+        "nindex": nindex,
+        "oid": oid,
+        "current_price": 10 if history else 0,
+        "price_history": history,
+        "symbol": "$",
+        "currency": "",
+        "title": "",
+        "nindex_name": "",
+        "statistics": {},
+    }
+
+
+HISTORY = [{"x": 1, "y": 10}]
+
+
+def test_response_without_history_is_not_a_result():
+    # unknown products come back zero-filled, not as an error
+    empty = {"tw_a-1": _item("tw_a", "1", [])}
+    assert PriceHistoryAPIRet.from_response(empty) is None
+    assert PriceHistoryAPIRet.from_response([]) is None
+    assert PriceHistoryAPIRet.from_response({"result": False}) is None
+
+    found = PriceHistoryAPIRet.from_response({"tw_a-1": _item("tw_a", "1", HISTORY)})
+    assert found is not None
+    assert found.root["tw_a-1"].current_price == 10
+
+
+@pytest.mark.asyncio
+async def test_missing_credentials_error_names_the_settings():
+    service = PriceHistoryService(BigGoMCPSetting(client_id=None, client_secret=None))
+    with pytest.raises(ValueError, match="BIGGO_MCP_SERVER_CLIENT_ID"):
+        await service.history_with_history_id("tw_a-1", "180")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "looked_up, actual",
+    [
+        ("tw_bid_shopee", "tw_mall_shopeemall"),
+        ("tw_mall_shopeemall", "tw_bid_shopee"),
+    ],
+)
+async def test_shopee_falls_back_to_the_other_store(
+    monkeypatch: pytest.MonkeyPatch, looked_up: str, actual: str
+):
+    async def nindex_from_url(url: str):
+        return looked_up
+
+    async def pid_from_url(nindex: str, url: str):
+        return "1.2"
+
+    async def graph_unavailable(url: str):
+        return False
+
+    async def get_history(history_id: str, days: int):
+        if history_id != f"{actual}-1.2":
+            return None
+        return PriceHistoryAPIRet.from_response(
+            {history_id: _item(actual, "1.2", HISTORY)}
+        )
+
+    monkeypatch.setattr(price_history, "get_nindex_from_url", nindex_from_url)
+    monkeypatch.setattr(price_history, "get_pid_from_url", pid_from_url)
+    monkeypatch.setattr(price_history, "is_url_available", graph_unavailable)
+    service = PriceHistoryService(BigGoMCPSetting())
+    monkeypatch.setattr(service, "_get_price_history", get_history)
+
+    url = "https://shopee.tw/product/1/2"
+    ret = await service.history_with_url(url, "180")
+
+    assert ret is not None
+    item = ret.description.root[f"{actual}-1.2"]
+    assert item.url == url
+    # no broken image when the chart does not exist
+    assert ret.graph_link is None

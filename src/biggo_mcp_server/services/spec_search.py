@@ -5,7 +5,7 @@ from typing import Any
 
 from elasticsearch8 import AsyncElasticsearch
 
-from ..lib.access_token import get_access_token
+from ..lib.access_token import get_access_token_from_setting
 from ..types.api_ret.spec import SpecIndexesAPIRet, SpecMappingAPIRet, SpecSearchAPIRet
 from ..types.setting import BigGoMCPSetting
 
@@ -24,7 +24,7 @@ class SpecSearchService:
 
     @asynccontextmanager
     async def session(self):
-        access_token = await self._get_access_token()
+        access_token = await get_access_token_from_setting(self._setting)
         self._es_conn = AsyncElasticsearch(
             hosts=self._setting.es_proxy_url,
             verify_certs=self._setting.es_verify_certs,
@@ -34,19 +34,6 @@ class SpecSearchService:
             yield
         finally:
             await self._es_conn.close()
-
-    async def _get_access_token(self) -> str:
-        if self._setting.client_id is None or self._setting.client_secret is None:
-            err_msg = "Client ID or Client Secret is not set"
-            logger.error(err_msg)
-            raise ValueError(err_msg)
-
-        return await get_access_token(
-            client_id=self._setting.client_id,
-            client_secret=self._setting.client_secret,
-            endpoint=self._setting.auth_token_url,
-            ssl=self._setting.auth_verify_certs,
-        )
 
     async def spec_indexes(self) -> list[str]:
         resp = await self._es_conn.cat.indices(index="spec*", format="json", h="index")

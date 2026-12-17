@@ -41,7 +41,7 @@ async def test_get_history_with_url(setting: BigGoMCPSetting):
         ctx=ctx,
         url="https://www.momoshop.com.tw/goods/GoodsDetail.jsp?i_code=13660781",
     )
-    assert isinstance(history, str)
+    assert "tw_pec_momoshop-13660781" in history
 
 
 @pytest.mark.asyncio
@@ -56,6 +56,17 @@ async def test_product_search(setting: BigGoMCPSetting):
     )
 
     assert isinstance(search, str)
+
+
+@pytest.mark.asyncio
+async def test_unknown_product_has_no_history(setting: BigGoMCPSetting):
+    """BigGo's old api makes up a price history for products that don't exist."""
+    ctx = MagicMock()
+    ctx.fastmcp.biggo_setting = setting
+
+    history = await price_history_with_history_id(ctx=ctx, history_id="bogus_store-xyz")
+
+    assert history == "No price history found"
 
 
 def test_price_history_graph(setting: BigGoMCPSetting):

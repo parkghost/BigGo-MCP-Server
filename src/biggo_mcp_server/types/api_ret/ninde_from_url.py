@@ -1,31 +1,17 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 """
 Example:
 
-{
-"biggo": [
-    {
-    "id": "tw_pec_momoshop",
-    "region": "tw"
-    }
-],
-"honey": []
-}
+{"result": true, "nindex": "tw_pec_momoshop", "region": "tw"}
+
+Unknown store:
+
+{"result": false}
 """
 
 
-class NindexFromUrlItem(BaseModel):
-    id: str
-    region: str
-
-
 class NindexFromUrlAPIRet(BaseModel):
-    biggo: list[NindexFromUrlItem] = Field(default_factory=list)
-
-    @property
-    def nindex(self) -> str | None:
-        if len(self.biggo) == 0:
-            return
-
-        return self.biggo[0].id
+    result: bool
+    nindex: str | None = None
+    region: str | None = None

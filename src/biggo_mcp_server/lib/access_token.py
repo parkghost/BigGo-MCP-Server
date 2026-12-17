@@ -2,6 +2,7 @@ from logging import getLogger
 import base64
 from aiohttp import ClientSession
 from ..types.api_ret.auth_token import AuthTokenRet
+from ..types.setting import BigGoMCPSetting
 from async_lru import alru_cache
 
 logger = getLogger(__name__)
@@ -40,3 +41,20 @@ async def get_access_token(
 
             data = await resp.json()
             return AuthTokenRet.model_validate(data).access_token
+
+
+async def get_access_token_from_setting(setting: BigGoMCPSetting) -> str:
+    if setting.client_id is None or setting.client_secret is None:
+        err_msg = (
+            "Client ID or Client Secret is not set, please set "
+            "BIGGO_MCP_SERVER_CLIENT_ID and BIGGO_MCP_SERVER_CLIENT_SECRET"
+        )
+        logger.error(err_msg)
+        raise ValueError(err_msg)
+
+    return await get_access_token(
+        client_id=setting.client_id,
+        client_secret=setting.client_secret,
+        endpoint=setting.auth_token_url,
+        ssl=setting.auth_verify_certs,
+    )

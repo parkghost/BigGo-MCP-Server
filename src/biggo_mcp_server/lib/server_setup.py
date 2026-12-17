@@ -1,6 +1,7 @@
 from logging import getLogger
 
 from ..tools.price_history import (
+    price_history_with_history_id,
     price_history_with_url,
 )
 from ..tools.product_search import product_search
@@ -20,7 +21,7 @@ async def create_server(setting: BigGoMCPSetting) -> BigGoMCPServer:
 
     # Price History
     # server.add_tool(price_history_graph)
-    # server.add_tool(price_history_with_history_id)
+    server.add_tool(price_history_with_history_id)
     server.add_tool(price_history_with_url)
 
     # Spec Search
