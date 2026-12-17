@@ -11,6 +11,10 @@ async def start():
 
     setting = BigGoMCPSetting()
     server = await create_server(setting)
+    if setting.server_type == "http":
+        await server.run_http()
+        return
+
     await server.start()
     await server.wait_finish()
 

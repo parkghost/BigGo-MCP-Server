@@ -11,12 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `image_search` tool, finds products with an image URL or a local file. Photo metadata is removed before the upload
 - `find_similar_products` tool, finds the same or similar products in stores in Taiwan
 - `price_history_with_history_id` tool is available again
+- Streamable HTTP transport, protected with `BIGGO_MCP_SERVER_ACCESS_TOKEN`
 - Price changes of the last 180 days in the price history results
 - Ads, unavailable products and cashback are marked in the search results
 
 ### Changed
 - Price history requires `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`
 - Install from GitHub instead of PyPI
+- SSE only listens on `127.0.0.1` by default. Other addresses need `BIGGO_MCP_SERVER_HOST` and an access token
+- Requires `mcp` 1.23 or later
 
 ### Removed
 - Specification search and the `BIGGO_MCP_SERVER_ES_*` settings, the BigGo API is no longer available

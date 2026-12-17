@@ -1,7 +1,12 @@
 from enum import Enum
 from typing import Any, Literal
+from typing_extensions import Self
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator, model_validator
+
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+MIN_ACCESS_TOKEN_LENGTH = 32
 
 
 class GraphLanguage(str, Enum):
@@ -62,7 +67,11 @@ class BigGoMCPSetting(BaseSettings):
     BigGo MCP Server settings
     """
 
-    model_config = SettingsConfigDict(env_prefix="BIGGO_MCP_SERVER_")
+    model_config = SettingsConfigDict(
+        env_prefix="BIGGO_MCP_SERVER_",
+        # Errors end up in logs, and the input has the credentials
+        hide_input_in_errors=True,
+    )
 
     region: Regions = Regions.TW
 
@@ -76,7 +85,13 @@ class BigGoMCPSetting(BaseSettings):
 
     sse_port: int = 9876
 
-    server_type: Literal["stdio", "sse"] = "stdio"
+    http_port: int = 9877
+
+    # For SSE and HTTP
+    host: str = "127.0.0.1"
+    access_token: SecretStr | None = None
+
+    server_type: Literal["stdio", "sse", "http"] = "stdio"
 
     short_url_endpoint: str | None = None
 
@@ -88,6 +103,35 @@ class BigGoMCPSetting(BaseSettings):
             return Regions(value.upper())
         else:
             return value
+
+    @field_validator("access_token")
+    @classmethod
+    def _validate_access_token(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+
+        token = value.get_secret_value()
+        if len(token) < MIN_ACCESS_TOKEN_LENGTH:
+            raise ValueError(
+                f"The access token needs at least {MIN_ACCESS_TOKEN_LENGTH} characters"
+            )
+        if not token.isascii() or any(c.isspace() for c in token):
+            raise ValueError("The access token must be ASCII without spaces")
+        return value
+
+    @model_validator(mode="after")
+    def _require_access_token(self) -> Self:
+        # HTTP is meant to be behind a reverse proxy or a tunnel, so a local host
+        # doesn't mean that only this machine can connect
+        exposed = self.server_type == "http" or (
+            self.server_type == "sse" and self.host not in LOCAL_HOSTS
+        )
+        if exposed and self.access_token is None:
+            raise ValueError(
+                "BIGGO_MCP_SERVER_ACCESS_TOKEN is required when other machines can "
+                "connect to the server"
+            )
+        return self
 
     @property
     def is_remote(self) -> bool:

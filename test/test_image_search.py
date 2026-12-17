@@ -32,7 +32,7 @@ async def test_sse_clients_cannot_read_server_files(tmp_path: Path):
     file = tmp_path / "image.png"
     file.write_bytes(b"\x89PNG\r\n\x1a\n")
 
-    with pytest.raises(ValueError, match="SSE"):
+    with pytest.raises(ValueError, match="Only image URLs"):
         await ImageSearchService(BigGoMCPSetting(server_type="sse")).search(str(file))
 
 

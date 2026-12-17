@@ -64,9 +64,9 @@ class ImageSearchService:
             raise ValueError(f"Can't download the image: {e!r}") from e
 
     def _read_file(self, path: str) -> bytes:
-        # With SSE the client may be on another machine, don't let it read our files
+        # The client may be on another machine, don't let it read our files
         if self._setting.is_remote:
-            raise ValueError("Only image URLs are supported when using SSE")
+            raise ValueError("Only image URLs are supported when the server is remote")
 
         file = Path(path).expanduser()
         if not file.is_file():

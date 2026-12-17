@@ -6,7 +6,7 @@
 ## Introduction
 BigGo MCP Server utilizes APIs from BigGo, a professional price comparison website.
 ## Features
-> Supports `stdio` and `SSE` transports
+> Supports `stdio`, `Streamable HTTP` and `SSE` transports
 
 - **Product Discovery**: Search for products across multiple e-commerce platforms (Amazon, Aliexpress, Ebay, Taobao, Shopee ... etc.)
 - **Image Search**: Find products with a photo
@@ -63,9 +63,31 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 | `BIGGO_MCP_SERVER_CLIENT_SECRET` | Client Secret             | None    | Required for price history                 |
 | `BIGGO_MCP_SERVER_REGION`        | Region for product search | TW      | US, TW, JP, HK, SG, MY, PH, TH, VN, ID     |
 | `BIGGO_MCP_SERVER_SSE_PORT`      | Port for SSE server       | 9876    | Any available port number                  |
-| `BIGGO_MCP_SERVER_SERVER_TYPE`   | Server transport type     | stdio   | stdio, sse                                 |
+| `BIGGO_MCP_SERVER_HTTP_PORT`     | Port for HTTP server      | 9877    | Any available port number                  |
+| `BIGGO_MCP_SERVER_HOST`          | Address for SSE and HTTP  | 127.0.0.1 | Any address of this machine              |
+| `BIGGO_MCP_SERVER_ACCESS_TOKEN`  | Bearer token clients need | None    | At least 32 characters                     |
+| `BIGGO_MCP_SERVER_SERVER_TYPE`   | Server transport type     | stdio   | stdio, http, sse                           |
 
 > Default SSE URL: http://localhost:9876/sse
+
+## Remote Server
+Run the server on your own machine when an agent can't keep the BigGo credentials. The agent only gets an access token, the BigGo credentials stay on your machine.
+
+1. Generate an access token: `openssl rand -hex 32`
+2. Set the environment variables, then start the server:
+```bash
+BIGGO_MCP_SERVER_SERVER_TYPE=http
+BIGGO_MCP_SERVER_ACCESS_TOKEN=ACCESS_TOKEN
+BIGGO_MCP_SERVER_CLIENT_ID=CLIENT_ID
+BIGGO_MCP_SERVER_CLIENT_SECRET=CLIENT_SECRET
+```
+```bash
+uvx --from git+https://github.com/parkghost/BigGo-MCP-Server BigGo-MCP-Server
+```
+3. Forward a public HTTPS address to `http://127.0.0.1:9877` with a reverse proxy or a tunnel
+4. Connect the agent to `https://YOUR_DOMAIN/mcp` with Streamable HTTP and the header `Authorization: Bearer ACCESS_TOKEN`
+
+> Never expose the port without HTTPS, the access token would be sent in plain text. Anyone with the token can use the tools with your BigGo credentials.
 
 ## Available Tools
 - `product_search`: Search products across stores in the configured region
@@ -78,7 +100,7 @@ Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SER
 
 `product_search` marks ads (`is_ad`) and products that can no longer be bought (`is_offline`, `is_notfound`, `is_expired`). Stores with cashback have `is_cashback`, and `rate_desc` with a rough range of the rate.
 
-> `image_search` uploads the image to BigGo. Metadata like the GPS location is removed first, but don't use it with images that show personal information. Local files are only supported with `stdio`.
+> `image_search` uploads the image to BigGo. Metadata like the GPS location is removed first, but don't use it with images that show personal information. Local files are only supported with `stdio`, use an image URL with a remote server.
 
 ## FAQ
 ### How to trigger tool usage?

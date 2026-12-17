@@ -63,7 +63,10 @@ Use absolute path for `--directory` argument.
 | `BIGGO_MCP_SERVER_AUTH_TOKEN_URL`     | Auth token URL                       | `https://api.biggo.com/auth/v1/token`        |
 | `BIGGO_MCP_SERVER_AUTH_VERIFY_CERTS`  | Verify Auth token URL certificates   | True                                         | True, False                                |
 | `BIGGO_MCP_SERVER_SSE_PORT`           | Port for SSE server                  | 9876                                         | Any available port number                  |
-| `BIGGO_MCP_SERVER_SERVER_TYPE`        | Server Type                          | stdio                                        | stdio, sse                                 |
+| `BIGGO_MCP_SERVER_HTTP_PORT`          | Port for HTTP server                 | 9877                                         | Any available port number                  |
+| `BIGGO_MCP_SERVER_HOST`               | Address for SSE and HTTP             | 127.0.0.1                                    | Any address of this machine                |
+| `BIGGO_MCP_SERVER_ACCESS_TOKEN`       | Bearer token for SSE and HTTP        | None                                         | Required for HTTP, at least 32 characters  |
+| `BIGGO_MCP_SERVER_SERVER_TYPE`        | Server Type                          | stdio                                        | stdio, http, sse                           |
 | `BIGGO_MCP_SERVER_SHORT_URL_ENDPOINT` | Endpoint for short URL generator API | None                                         |                                            |
 
 ## Project Architecture
