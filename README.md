@@ -12,6 +12,7 @@ BigGo MCP Server utilizes APIs from BigGo, a professional price comparison websi
 - **Image Search**: Find products with a photo
 - **Price Comparison**: Find the same product in other stores
 - **Price History Tracking**: Track product price history by supplying product url or related terms.
+- **Remote Access**: Serve agents that can't keep the BigGo credentials, such as Muse
 
 
 ## Installation
@@ -88,6 +89,42 @@ uvx --from git+https://github.com/parkghost/BigGo-MCP-Server BigGo-MCP-Server
 4. Connect the agent to `https://YOUR_DOMAIN/mcp` with Streamable HTTP and the header `Authorization: Bearer ACCESS_TOKEN`
 
 > Never expose the port without HTTPS, the access token would be sent in plain text. Anyone with the token can use the tools with your BigGo credentials.
+
+### Using with Muse
+[Muse](https://muse.ai) can run this server in its own VM, but only the tools that need no credentials work there.
+
+| Tools | In the Muse VM | Remote server |
+|---|---|---|
+| `product_search`, `image_search`, `find_similar_products` | Yes | Yes, `image_search` takes image URLs only |
+| `price_history_with_history_id`, `price_history_with_url` | No | Yes |
+
+**Why price history doesn't work in the VM**
+- Muse [keeps real credentials away from the code in its VM](https://muse.ai/blog/security-and-safety-for-ai-agents-our-approach-with-muse). Programs only get a placeholder, which is replaced when a request leaves the VM.
+- BigGo needs the client ID and secret encoded together to get a one-hour token. The server would encode the placeholders, so they most likely can't be recognized and replaced.
+- When we tried it, Muse also declined to hand the credentials to a local MCP server.
+
+**Solution**
+
+Run the server on your own machine, so the BigGo credentials never reach Muse. Put a [Cloudflare MCP server portal](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/) in front of it: Muse signs in with OAuth, and the server needs no public address.
+
+```
+Muse --OAuth--> Cloudflare portal --Tunnel + access token--> BigGo MCP Server --client ID / secret--> BigGo API
+```
+
+1. Start the server as described in [Remote Server](#remote-server), with `BIGGO_MCP_SERVER_HOST` set to a private address of the machine, e.g. `10.0.0.5`. No public address is needed, skip steps 3 and 4
+2. Run a Cloudflare Tunnel on the same machine and add a CIDR route for the address, e.g. `10.0.0.5/32`
+3. In Cloudflare Zero Trust, turn on the Gateway proxy for TCP
+4. Add an MCP server under `Access controls > MCP Portals`:
+   - URL: `http://10.0.0.5:9877/mcp`
+   - Route traffic through Cloudflare Gateway: on
+   - Custom header: `Authorization: Bearer ACCESS_TOKEN`
+   - Access policy: only the people who may use it
+5. Create a portal with this server and an access policy. Turn on Managed OAuth and allow the redirect URI `https://agent.meta.ai/api/hatch/oauth/callback`
+6. Ask Muse to connect to `https://YOUR_PORTAL_DOMAIN/mcp` with Streamable HTTP, then sign in with the link it shows
+
+> Everyone who signs in to the portal uses the same BigGo credentials. The portal stops tool calls after 60 seconds.
+
+If you don't need price history, run the server in Muse without credentials.
 
 ## Available Tools
 - `product_search`: Search products across stores in the configured region
