@@ -17,13 +17,19 @@ async def price_history_with_history_id(
         str,
         Field(
             description="""
-              Product History ID - Get from 'history_id' field in product_search results
+              Product History ID - Get from 'history_id' field in the results of other tools
               """,
             examples=["tw_pmall_rakuten-nwdsl_6MONJRBOO", "tw_pec_senao-1363332"],
         ),
     ],
 ) -> str:
-    """Product Price History With History ID"""
+    """Get the price history of a product for the last 180 days, with its history ID.
+
+    Use this when the user asks if a price is good, if now is a good time to buy or
+    about the lowest past price (歷史價格、歷史低價、現在買划算嗎), and the results of
+    another tool already have the 'history_id' of the product. If there is neither
+    an ID nor a product URL, find the product with 'product_search' first.
+    """
 
     logger.info("price history with history id, history_id: %s", history_id)
 
@@ -43,9 +49,17 @@ async def price_history_with_history_id(
 
 async def price_history_with_url(
     ctx: Context,
-    url: Annotated[str, Field(description="Product URL")],
+    url: Annotated[str, Field(description="URL of the product page in the store")],
 ) -> str:
-    """Product Price History With URL"""
+    """Get the price history of a product for the last 180 days, with its store URL.
+
+    Use this when the user shares a product link, and asks if the price is good, if
+    now is a good time to buy or about the lowest past price (歷史價格、歷史低價、
+    現在買划算嗎).
+
+    Not every store URL can be recognized. If nothing is found, get the 'history_id'
+    with 'product_search' and use 'price_history_with_history_id'.
+    """
 
     logger.info("price history with url, url: %s", url)
 

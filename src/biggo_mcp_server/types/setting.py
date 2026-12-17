@@ -35,6 +35,20 @@ class Regions(str, Enum):
     SG = "SG"
 
 
+REGION_NAMES: dict[Regions, str] = {
+    Regions.ID: "Indonesia",
+    Regions.VN: "Vietnam",
+    Regions.TH: "Thailand",
+    Regions.PH: "the Philippines",
+    Regions.MY: "Malaysia",
+    Regions.US: "the United States",
+    Regions.TW: "Taiwan",
+    Regions.HK: "Hong Kong",
+    Regions.JP: "Japan",
+    Regions.SG: "Singapore",
+}
+
+
 class Domains(str, Enum):
     ID = "biggo.id"
     VN = "vn.biggo.com"

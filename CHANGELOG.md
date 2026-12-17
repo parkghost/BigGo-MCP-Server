@@ -13,9 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `price_history_with_history_id` tool is available again
 - Streamable HTTP transport, protected with `BIGGO_MCP_SERVER_ACCESS_TOKEN`
 - Price changes of the last 180 days in the price history results
+- Tools are marked as read-only, and the server has instructions for clients
 - Ads, unavailable products and cashback are marked in the search results
 
 ### Changed
+- Tool descriptions say when to use each tool, so that agents pick them without being asked to
 - Price history requires `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`
 - Install from GitHub instead of PyPI
 - SSE only listens on `127.0.0.1` by default. Other addresses need `BIGGO_MCP_SERVER_HOST` and an access token

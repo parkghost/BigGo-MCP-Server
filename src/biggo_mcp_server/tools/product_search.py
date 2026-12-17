@@ -15,12 +15,20 @@ async def product_search(
     query: Annotated[
         str,
         Field(
-            description="""Search query""",
-            examples=["iphone", "護唇膏"],
+            description="""
+              Product name, brand or model number. Short keywords work better than a sentence
+              """,
+            examples=["iphone", "護唇膏", "Sony WH-1000XM5"],
         ),
     ],
 ) -> str:
-    """Product Search"""
+    """Search products across online stores and compare their current prices.
+
+    Use this when the user asks how much something costs, where to buy it or which
+    store is the cheapest (查價、比價、哪裡買、最便宜), or wants product or shopping
+    recommendations, even if they don't mention BigGo. Prefer it over web search
+    for prices.
+    """
     logger.info("product search, query: %s", query)
 
     setting = get_setting(ctx)

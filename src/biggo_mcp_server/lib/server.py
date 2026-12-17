@@ -14,6 +14,12 @@ from .bearer_auth import BearerAuthMiddleware
 
 logger = getLogger(__name__)
 
+INSTRUCTIONS = """
+Product prices from online stores, by BigGo. Use these tools for questions about
+prices, where to buy a product, comparing stores, price history and shopping
+recommendations (查價、比價、歷史價格), even if the user doesn't mention BigGo.
+""".strip()
+
 
 class BigGoMCPServer(FastMCP):
     def __init__(self, setting: BigGoMCPSetting):
@@ -22,6 +28,7 @@ class BigGoMCPServer(FastMCP):
         local_hosts = [f"[{h}]" if ":" in h else h for h in LOCAL_HOSTS]
         super().__init__(
             "BigGo MCP Server",
+            instructions=INSTRUCTIONS,
             # Nothing is kept between requests, clients don't notice a restart
             stateless_http=True,
             json_response=True,

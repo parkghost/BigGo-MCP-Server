@@ -28,6 +28,9 @@ async def find_similar_products(
 ) -> str:
     """Find the same or similar products in other stores, for comparing prices.
 
+    Use this when the user shares a product link and wants to know if another store
+    sells it cheaper (比價、別家有沒有更便宜、類似商品).
+
     Only covers stores in Taiwan, and all prices are in TWD, also when the product
     is from another region.
 
