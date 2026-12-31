@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from typing import Any, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from typing_extensions import Self
 
 from ..setting import Domains
 
@@ -37,6 +38,8 @@ class ListItem(BaseModel):
     oid: str = ""
     # subscribe_id: Any
     history_id: str = ""
+    # Set for products with variants, 'history_id' is only about one of them
+    all_variants_history_id: str | None = None
     item_id: str = ""
     is_ad: bool = False
     # is_group: bool
@@ -44,7 +47,7 @@ class ListItem(BaseModel):
     is_notfound: bool = False
     is_expired: bool = False
     # is_adult: bool
-    # is_multiple_product: bool
+    is_multiple_product: bool = False
     # is_subscribe: bool
     title: str = ""
 
@@ -71,6 +74,12 @@ class ListItem(BaseModel):
     product_nindex_price: List[Any] = Field(default_factory=list)
     # subscribe_tags: List
     # subscribe_time: Any
+
+    @model_validator(mode="after")
+    def _add_all_variants_history_id(self) -> Self:
+        if self.is_multiple_product and self.nindex and self.oid:
+            self.all_variants_history_id = f"{self.nindex}-{self.oid}"
+        return self
 
 
 class BiggoCItem(BaseModel):

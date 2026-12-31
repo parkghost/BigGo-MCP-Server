@@ -29,6 +29,9 @@ async def price_history_with_history_id(
     about the lowest past price (歷史價格、歷史低價、現在買划算嗎), and the results of
     another tool already have the 'history_id' of the product. If there is neither
     an ID nor a product URL, find the product with 'product_search' first.
+
+    Also use this to get the price of every variant (size, capacity, color) of a
+    product, with 'all_variants_history_id' from the search results.
     """
 
     logger.info("price history with history id, history_id: %s", history_id)

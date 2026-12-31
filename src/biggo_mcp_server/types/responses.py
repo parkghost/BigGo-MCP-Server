@@ -44,6 +44,8 @@ Rule 4: Display more then one relavent product if possible, having multiple choi
 Rule 5: Products with 'is_ad' are advertisements, they must be labeled as such.
 Rule 6: Products with 'is_offline', 'is_notfound' or 'is_expired' can no longer be bought. Label them as unavailable, and never present them as the lowest price or recommend them.
 Rule 7: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
+Rule 8: 'price' of products with 'is_multiple_product' is only the lowest price of all variants, often of another size or capacity than the user wants. 'multiple' has the price range and one variant. Before you compare or recommend such a product, call 'price_history_with_history_id' with its 'all_variants_history_id' to get the name and price of every variant. If you can't, present the price as "from" that price.
+Rule 9: Prices can be outdated, and there is no data about condition (new or used) and warranty. Titles can be wrong about these, tell the user to check the store page before buying.
             """
 
         return self
@@ -104,10 +106,15 @@ class PriceHistoryToolResponse(BaseToolResponse):
 Field explanation:
 'price_history_description': includes detailed price history info.
 'price_history' inside it: every price change in the queried period from old to new, 'time' is in UTC. The first entry is the price at the start of the records.
+'last_recorded_at' inside it: the last time BigGo recorded the price, in UTC. 'current_price' is the price at that time.
+'multiple_product' inside it: every variant of the product with its last recorded price. 'current_price' and 'price_history' of the product are then about the lowest price of all variants.
 'price_history_graph': includes a markdown image link used for visualizing price history, not always available.
 
 Here are a list of rules you must follow:
 Rule 1: 'price_history_description' must be included in the output, and so must the link in 'price_history_graph' when available.
 Rule 2: Product url must be included when available, it can be found in 'price_history_description'
+Rule 3: When 'multiple_product' is available, use the price of the variant that the user wants. If no variant matches, tell the user that the product doesn't have it. Call 'price_history_with_history_id' with the 'history_id' of the variant to get its price history.
+Rule 4: Variants can be out of stock, this is not in the data. Tell the user to check the store page.
+Rule 5: When 'last_recorded_at' is more than a week ago, tell the user the date and that the price may be outdated.
         """
         return self

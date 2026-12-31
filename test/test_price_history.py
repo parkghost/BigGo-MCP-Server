@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 import pytest
@@ -6,6 +7,7 @@ from biggo_mcp_server.lib.utils import ProductUrl
 from biggo_mcp_server.services import price_history
 from biggo_mcp_server.services.price_history import PriceHistoryService
 from biggo_mcp_server.types.api_ret.price_history import PriceHistoryAPIRet
+from biggo_mcp_server.types.responses import PriceHistoryToolResponse
 from biggo_mcp_server.types.setting import BigGoMCPSetting
 
 
@@ -100,3 +102,37 @@ def test_price_changes_are_readable_and_skip_unchanged_prices():
         ("2026-01-03T00:00Z", 80),
         ("2026-01-04T00:00Z", 100),
     ]
+
+
+def test_last_record_is_kept_when_the_price_is_unchanged():
+    points = [
+        {"x": 1767312000000, "y": 100},  # 2026-01-02
+        {"x": 1767225600000, "y": 100},  # 2026-01-01
+    ]
+    ret = PriceHistoryAPIRet.from_response({"tw_a-1": _item("tw_a", "1", points)})
+
+    assert ret is not None
+    assert ret.root["tw_a-1"].last_recorded_at == "2026-01-02T00:00Z"
+
+
+def test_variants_are_in_the_output():
+    variant = {"history_id": "tw_a-1-32", "model_id": "32", "name": "32G", "price": 90}
+    item = {**_item("tw_a", "1", HISTORY), "multiple_product": [variant]}
+    ret = PriceHistoryAPIRet.from_response({"tw_a-1": item})
+
+    assert ret is not None
+    output = json.loads(
+        PriceHistoryToolResponse(price_history_description=ret).slim_dump()
+    )
+    [found] = output["price_history_description"]["tw_a-1"]["multiple_product"]
+    assert (found["history_id"], found["name"], found["price"]) == (
+        "tw_a-1-32",
+        "32G",
+        90,
+    )
+
+
+@pytest.mark.parametrize("value", [None, False, []])
+def test_product_without_variants_still_has_history(value: Any):
+    item = {**_item("tw_a", "1", HISTORY), "multiple_product": value}
+    assert PriceHistoryAPIRet.from_response({"tw_a-1": item}) is not None

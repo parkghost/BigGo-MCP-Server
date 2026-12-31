@@ -42,3 +42,21 @@ def test_ad_and_unavailable_products_are_flagged_in_output():
 
     for flag in ("is_ad", "is_offline", "is_expired"):
         assert f'"{flag}":true' in resp
+
+
+def test_product_with_variants_has_id_to_list_all_of_them():
+    # 'history_id' only covers one variant, the API lists all with the product id
+    variants = ListItem.model_validate(
+        {
+            "nindex": "tw_a",
+            "oid": "1.2",
+            "history_id": "tw_a-1.2-32",
+            "is_multiple_product": True,
+        }
+    )
+    single = ListItem.model_validate(
+        {"nindex": "tw_a", "oid": "3", "history_id": "tw_a-3"}
+    )
+
+    assert variants.all_variants_history_id == "tw_a-1.2"
+    assert single.all_variants_history_id is None

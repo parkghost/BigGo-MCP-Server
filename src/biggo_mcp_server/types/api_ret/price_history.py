@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from pydantic import BaseModel, Field, RootModel, field_validator
+from pydantic import BaseModel, Field, RootModel, field_validator, model_validator
 
 
 class Days(BaseModel):
@@ -30,12 +30,26 @@ class PriceChange(BaseModel):
     price: float
 
 
+class Variant(BaseModel):
+    history_id: str
+    name: str = ""
+    price: float | None = None
+
+
+def _format_time(epoch_ms: float) -> str:
+    time = datetime.fromtimestamp(epoch_ms / 1000, tz=timezone.utc)
+    return time.strftime("%Y-%m-%dT%H:%MZ")
+
+
 class PriceHistoryAttributes(BaseModel):
     symbol: str
     currency: str
     nindex: str
     oid: str
     current_price: float
+    last_recorded_at: str | None = None
+    # Only filled when the product is queried without a variant in its history id
+    multiple_product: list[Variant] = Field(default_factory=list)
     # datetime_format: str
     price_history: list[PriceChange] = Field(default_factory=list)
     # purl: str | None = None
@@ -45,6 +59,20 @@ class PriceHistoryAttributes(BaseModel):
     # icon: str
     statistics: Statistics
     state: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _add_last_recorded_at(cls, data: Any) -> Any:
+        """Keep the time of the last point, it is dropped when the price is unchanged"""
+        if isinstance(data, dict) and (points := data.get("price_history")):
+            last = max(point["x"] for point in points)
+            return {**data, "last_recorded_at": _format_time(last)}
+        return data
+
+    @field_validator("multiple_product", mode="before")
+    @classmethod
+    def _ignore_missing_variants(cls, value: Any) -> Any:
+        return value if isinstance(value, list) else []
 
     @field_validator("price_history", mode="before")
     @classmethod
@@ -57,10 +85,7 @@ class PriceHistoryAttributes(BaseModel):
         for point in sorted(value, key=lambda p: p["x"]):
             if changes and changes[-1]["price"] == point["y"]:
                 continue
-            time = datetime.fromtimestamp(point["x"] / 1000, tz=timezone.utc)
-            changes.append(
-                {"time": time.strftime("%Y-%m-%dT%H:%MZ"), "price": point["y"]}
-            )
+            changes.append({"time": _format_time(point["x"]), "price": point["y"]})
         return changes
 
 

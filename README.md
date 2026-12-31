@@ -130,7 +130,7 @@ If you don't need price history, run the server in Muse without credentials.
 - `product_search`: Search products across stores in the configured region
 - `image_search`: Find products that look like the one in an image (URL or local file). Only covers stores in Taiwan
 - `find_similar_products`: Find the same or similar products in other stores, using its URL or `history_id`. Only covers stores in Taiwan, with prices in TWD
-- `price_history_with_history_id`: Price history of a product, using the `history_id` from `product_search` results
+- `price_history_with_history_id`: Price history of a product, using the `history_id` from `product_search` results. Use `all_variants_history_id` to get the price of every variant (size, capacity, color)
 - `price_history_with_url`: Price history of a product, using its URL. Not every store URL can be recognized, use `price_history_with_history_id` in that case
 
 Both price history tools require `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`, and include every price change of the last 180 days, and a price chart when one is available.
