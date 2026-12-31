@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Price changes of the last 180 days in the price history results
 - Tools are marked as read-only, and the server has instructions for clients
 - Name, price and `history_id` of every product variant in the price history results
-- Time of the last recorded price in the price history results, to notice outdated prices
+- Time and age of the last recorded price in the price history results, prices older than 30 days are marked as possibly outdated
 - Products with variants are marked in the search results, their price is only the lowest one
 - Ads, unavailable products and cashback are marked in the search results
 

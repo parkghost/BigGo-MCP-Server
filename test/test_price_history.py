@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -113,6 +114,21 @@ def test_last_record_is_kept_when_the_price_is_unchanged():
 
     assert ret is not None
     assert ret.root["tw_a-1"].last_recorded_at == "2026-01-02T00:00Z"
+
+
+@pytest.mark.parametrize("days, outdated", [(0, False), (20, False), (60, True)])
+def test_old_prices_are_marked_as_outdated(days: int, outdated: bool):
+    recorded = datetime.now(timezone.utc) - timedelta(days=days, minutes=5)
+    points = [{"x": int(recorded.timestamp() * 1000), "y": 10}]
+    ret = PriceHistoryAPIRet.from_response({"tw_a-1": _item("tw_a", "1", points)})
+
+    assert ret is not None
+    output = json.loads(
+        PriceHistoryToolResponse(price_history_description=ret).slim_dump()
+    )
+    item = output["price_history_description"]["tw_a-1"]
+    assert item["days_since_last_record"] == days
+    assert item.get("maybe_outdated", False) is outdated
 
 
 def test_variants_are_in_the_output():

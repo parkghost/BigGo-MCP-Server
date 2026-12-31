@@ -6,6 +6,10 @@ from typing import Any
 from pydantic import BaseModel, Field, RootModel, field_validator, model_validator
 
 
+# Prices without a newer record than this are marked as outdated
+OUTDATED_AFTER_DAYS = 30
+
+
 class Days(BaseModel):
     days: int
     max_price: float
@@ -48,6 +52,8 @@ class PriceHistoryAttributes(BaseModel):
     oid: str
     current_price: float
     last_recorded_at: str | None = None
+    days_since_last_record: int | None = None
+    maybe_outdated: bool = False
     # Only filled when the product is queried without a variant in its history id
     multiple_product: list[Variant] = Field(default_factory=list)
     # datetime_format: str
@@ -62,11 +68,18 @@ class PriceHistoryAttributes(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _add_last_recorded_at(cls, data: Any) -> Any:
+    def _add_last_record(cls, data: Any) -> Any:
         """Keep the time of the last point, it is dropped when the price is unchanged"""
         if isinstance(data, dict) and (points := data.get("price_history")):
             last = max(point["x"] for point in points)
-            return {**data, "last_recorded_at": _format_time(last)}
+            age = datetime.now(timezone.utc).timestamp() - last / 1000
+            days = max(0, int(age // 86400))
+            return {
+                **data,
+                "last_recorded_at": _format_time(last),
+                "days_since_last_record": days,
+                "maybe_outdated": days > OUTDATED_AFTER_DAYS,
+            }
         return data
 
     @field_validator("multiple_product", mode="before")
