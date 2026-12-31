@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ads, unavailable products and cashback are marked in the search results
 
 ### Changed
+- Product links in the search results go directly to the store. Products with cashback also have `cashback_url`, the link through BigGo
 - Tool descriptions say when to use each tool, so that agents pick them without being asked to
 - Price history requires `BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`
 - Install from GitHub instead of PyPI

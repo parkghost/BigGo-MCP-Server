@@ -43,7 +43,7 @@ Rule 3: Product urls must be included so that the user can by the product with a
 Rule 4: Display more then one relavent product if possible, having multiple choices is a good thing.
 Rule 5: Products with 'is_ad' are advertisements, they must be labeled as such.
 Rule 6: Products with 'is_offline', 'is_notfound' or 'is_expired' can no longer be bought. Label them as unavailable, and never present them as the lowest price or recommend them.
-Rule 7: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price.
+Rule 7: Stores with 'is_cashback' offer cashback, 'rate_desc' is only a rough range. Mention it, but don't subtract it from the price. Link to the store with 'url'. When 'cashback_url' is available, add it as a separate link for cashback, it goes to the same page through BigGo.
 Rule 8: 'price' of products with 'is_multiple_product' is only the lowest price of all variants, often of another size or capacity than the user wants. 'multiple' has these fields:
 - 'min_price' and 'max_price': the lowest and highest price of all variants.
 - 'title': the name of one variant, usually the closest to the query, but it can be a wrong one.

@@ -119,7 +119,7 @@ class ImageSearchService:
                 ret = ProductSearchAPIRet.model_validate(await resp.json())
 
         ret.list = ret.list[:MAX_PRODUCTS]
-        ret.generate_r_link(Domains.TW)
+        ret.set_product_urls(Domains.TW)
 
         if self._setting.short_url_endpoint is not None and ret.list:
             url_map = await generate_short_url(

@@ -51,9 +51,13 @@ class ListItem(BaseModel):
     # is_subscribe: bool
     title: str = ""
 
-    # purl: str | None = None
-    affurl: str | None = ""
+    # Input only, see 'set_product_urls'
+    purl: str | None = None
+    affurl: str | None = None
+
     url: str = ""
+    # BigGo redirect to the store page, needed to get cashback
+    cashback_url: str = ""
 
     image: str = ""
     # gallery_count: int
@@ -116,14 +120,22 @@ class ProductSearchAPIRet(BaseModel):
     low_price: float = 0
     high_price: float = 0
 
-    def generate_r_link(self, domain: Domains):
+    def set_product_urls(self, domain: Domains):
+        """Link to the store page, and to the BigGo redirect only for cashback"""
         for product in self.list:
-            if product.affurl:
-                product.url = f"https://{domain.value}{product.affurl}"
+            redirect = (
+                f"https://{domain.value}{product.affurl}" if product.affurl else ""
+            )
+            product.url = product.purl or redirect
+            if product.store.is_cashback and redirect != product.url:
+                product.cashback_url = redirect
+            product.purl = None
             product.affurl = None
 
     def get_all_urls(self) -> set[str]:
-        product_urls = {product.url for product in self.list}
+        product_urls = {
+            url for product in self.list for url in (product.url, product.cashback_url)
+        }
         image_urls = {product.image for product in self.list}
         return (product_urls | image_urls) - {""}
 
@@ -136,5 +148,7 @@ class ProductSearchAPIRet(BaseModel):
         for product in self.list:
             if product.url in url_map:
                 product.url = url_map[product.url]
+            if product.cashback_url in url_map:
+                product.cashback_url = url_map[product.cashback_url]
             if product.image in url_map:
                 product.image = url_map[product.image]

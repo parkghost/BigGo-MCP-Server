@@ -38,7 +38,7 @@ class ProductSearchService:
 
                 data = ProductSearchAPIRet.model_validate(await resp.json())
 
-        data.generate_r_link(self._setting.domain)
+        data.set_product_urls(self._setting.domain)
 
         if self._setting.short_url_endpoint is not None:
             all_urls = data.get_all_urls()
